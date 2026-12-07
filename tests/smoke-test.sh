@@ -153,7 +153,9 @@ session_checks() {
 }
 
 web_checks() {
-    in_target python3 - <<'EOF' || fail "HTTP checks of the gateway failed"
+    local output
+    # -i: python3 reads the checks from stdin. The last line proves that they ran.
+    output="$(docker exec -i "$target" python3 - <<'EOF'
 import json
 import urllib.error
 import urllib.request
@@ -183,6 +185,8 @@ status, _, _ = get("/../../etc/passwd")
 assert status == 404, status
 print("gateway HTTP checks passed")
 EOF
+)" || fail "HTTP checks of the gateway failed"
+    [ "$output" = "gateway HTTP checks passed" ] || fail "the HTTP checks of the gateway did not run"
     pass "gateway serves the client, rejects bad logins and unauthenticated tunnels"
 }
 
