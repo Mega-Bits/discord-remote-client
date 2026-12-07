@@ -124,7 +124,11 @@ open_session() {
 }
 
 vesktop_main_processes() {
-    in_target sh -c "pgrep -a -u discord -x vesktop | grep -vc -- '--type=' || true"
+    # Electron's helper processes have a --type= switch. An exited helper that
+    # is not reaped yet (a zombie, state Z) has no arguments left, so it would
+    # look like a main process.
+    in_target ps -e -o user=,stat=,comm=,args= |
+        awk '$1 == "discord" && $2 !~ /^Z/ && $3 == "vesktop" && !/--type=/ { n++ } END { print n + 0 }'
 }
 
 session_checks() {
