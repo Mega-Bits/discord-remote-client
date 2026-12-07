@@ -1,0 +1,24 @@
+#!/bin/bash
+# Docker HEALTHCHECK: verifies that every service of the variant is listening.
+# Uses /proc instead of connecting, so it leaves no traces in the service logs.
+set -uo pipefail
+
+# shellcheck source=../lib/discord-remote-client/common.sh
+. /usr/local/lib/discord-remote-client/common.sh
+
+check() { # check <port> <name>
+    if ! port_listening "$1"; then
+        echo "unhealthy: $2 is not listening on port $1"
+        exit 1
+    fi
+}
+
+check 3389 xrdp
+check 3350 xrdp-sesman
+
+if [ "${REMOTE_CLIENT_VARIANT:-rdp}" = web ]; then
+    check 4822 guacd
+    check "${WEB_PORT:-8080}" "browser gateway"
+fi
+
+echo "healthy"

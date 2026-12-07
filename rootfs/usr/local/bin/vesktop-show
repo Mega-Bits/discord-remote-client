@@ -1,0 +1,4 @@
+#!/bin/sh
+# Bring the running Vesktop window back (e.g. after it was minimized).
+# A second Vesktop instance hands over to the running one and exits.
+exec /usr/bin/vesktop --no-sandbox --ozone-platform=x11 --disable-gpu >/dev/null 2>&1
