@@ -1,0 +1,6 @@
+# hadolint configuration (used by tests/lint.sh)
+failure-threshold: warning
+ignored:
+  # Package versions are not pinned: images are rebuilt regularly to pick up
+  # Debian security updates. Vesktop and Guacamole are pinned by checksum.
+  - DL3008

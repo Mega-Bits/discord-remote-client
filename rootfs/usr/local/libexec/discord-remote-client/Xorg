@@ -1,0 +1,7 @@
+#!/bin/bash
+# X server for the xrdp session (configured in /etc/xrdp/sesman.ini).
+#
+# xorgxrdp prints debug messages for every connect, resize and keyboard change
+# to stderr, which xrdp-sesman passes on to the container log. Only X server
+# errors are let through; the complete log is ~/.xorgxrdp.<display>.log.
+exec /usr/lib/xorg/Xorg "$@" 2> >(exec grep --line-buffered -E '^\(EE\)|Fatal server error' >&2)

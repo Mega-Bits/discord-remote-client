@@ -1,0 +1,16 @@
+# Minimal PulseAudio configuration for the xrdp desktop session.
+#
+# No hardware detection, no Bluetooth/X11/ALSA modules and no restore modules:
+# the container has no sound hardware and volumes are set explicitly on every
+# login. The xrdp sink (speaker) and source (microphone) are loaded afterwards
+# by /usr/libexec/pulseaudio-module-xrdp/load_pa_modules.sh.
+
+.fail
+# The socket lives in the private runtime directory of the session (mode 0700).
+load-module module-native-protocol-unix auth-anonymous=1
+
+.nofail
+# Keep a fallback null sink so clients never end up without any output.
+load-module module-always-sink
+# Suspend idle devices to save CPU on the server.
+load-module module-suspend-on-idle

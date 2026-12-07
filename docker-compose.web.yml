@@ -1,0 +1,43 @@
+# Discord Remote Client - browser variant
+#
+#   cp .env.example .env        # set WEB_PASSWORD
+#   docker compose -f docker-compose.web.yml up -d
+#
+# Open http://localhost:8080. For access from other devices put it behind an
+# HTTPS reverse proxy: browsers only allow the microphone and the automatic
+# clipboard sync on HTTPS pages (see the README).
+
+services:
+  discord:
+    image: ghcr.io/mega-bits/discord-remote-client:web
+    container_name: discord-remote-client
+    restart: unless-stopped
+    # Electron/Chromium needs more shared memory than Docker's 64 MB default.
+    shm_size: "512m"
+    # Time for Vesktop to save the Discord session when the container stops.
+    stop_grace_period: 30s
+
+    environment:
+      TZ: "${TZ:-Europe/Berlin}"
+      WEB_PASSWORD: "${WEB_PASSWORD:?Set WEB_PASSWORD in .env (see .env.example)}"
+      # Optional. Without it, direct RDP logins are disabled (the gateway uses
+      # a random internal password).
+      RDP_PASSWORD: "${RDP_PASSWORD:-}"
+      WEB_KEYBOARD_LAYOUT: "${WEB_KEYBOARD_LAYOUT:-de-de-qwertz}"
+      WEB_AUDIO_INPUT: "${WEB_AUDIO_INPUT:-true}"
+      # Public URL(s) when the page is served under a different host name,
+      # e.g. https://discord.example.com (comma-separated).
+      WEB_ALLOWED_ORIGINS: "${WEB_ALLOWED_ORIGINS:-}"
+      RDP_MAX_BPP: "${RDP_MAX_BPP:-16}"
+      VESKTOP_RESTART_DELAY: "${VESKTOP_RESTART_DELAY:-2}"
+
+    volumes:
+      - discord_config:/home/discord/.config
+
+    ports:
+      # Reachable from this host only (e.g. for a reverse proxy on the same
+      # machine). Use "8080:8080" to open it to your network.
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  discord_config:

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Right-click menu of the desktop background (visible while Vesktop is closed or minimized). -->
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="Discord Remote Client">
+    <item label="Show Vesktop">
+      <action name="Execute">
+        <command>/usr/local/bin/vesktop-show</command>
+      </action>
+    </item>
+    <item label="Restart Vesktop">
+      <action name="Execute">
+        <command>pkill -TERM -u discord -x vesktop</command>
+      </action>
+    </item>
+    <separator />
+    <item label="Reload window manager">
+      <action name="Reconfigure" />
+    </item>
+  </menu>
+</openbox_menu>

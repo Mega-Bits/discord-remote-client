@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#1e1f22">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Discord Remote Client</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="app.css">
+    <script src="vendor/guacamole-common-js/all.min.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <svg class="sprite" aria-hidden="true" focusable="false">
+        <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></symbol>
+        <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M15 10V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.6 2.5M18.5 11a6.5 6.5 0 0 1-1 3.4M5.5 11a6.5 6.5 0 0 0 10.3 5.3M12 17.5V21M8.5 21h7M4 4l16 16"/></symbol>
+        <symbol id="i-clipboard" viewBox="0 0 24 24"><path d="M9 4.5H7.5a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V6.5a2 2 0 0 0-2-2H15"/><rect x="9" y="3" width="6" height="3.5" rx="1"/><path d="M9 11.5h6M9 15.5h4"/></symbol>
+        <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></symbol>
+        <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+        <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9"/><path d="M19.5 4v5h-5"/></symbol>
+        <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9.5 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3.5"/><path d="M15.5 16.5 20 12l-4.5-4.5M20 12H9.5"/></symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+        <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.6 5.6A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.5 7.4A16.5 16.5 0 0 0 2.5 12S6 18.5 12 18.5a9.3 9.3 0 0 0 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2M4 4l16 16"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+        <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h13M12.5 6l6 6-6 6"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+    </svg>
+
+    <noscript>
+        <p class="noscript">This page needs JavaScript to show the remote desktop.</p>
+    </noscript>
+
+    <main id="login" class="login" hidden>
+        <form id="login-form" class="card login-card" novalidate>
+            <img class="logo" src="favicon.svg" width="64" height="64" alt="">
+            <h1 data-i18n="title">Discord Remote Client</h1>
+            <p class="muted" data-i18n="loginSubtitle">Sign in to open your Vesktop desktop.</p>
+
+            <!-- Lets password managers store the entry under a stable user name. -->
+            <input class="visually-hidden" type="text" name="username" value="discord" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
+
+            <label class="label" for="password" data-i18n="password">Password</label>
+            <div class="field">
+                <input id="password" name="password" type="password" autocomplete="current-password" spellcheck="false" required>
+                <button id="reveal" class="field-button" type="button" data-i18n-label="showPassword" aria-pressed="false">
+                    <svg class="icon"><use href="#i-eye"/></svg>
+                </button>
+            </div>
+            <p id="login-error" class="form-error" role="alert" hidden></p>
+            <button id="login-submit" class="button primary block" type="submit">
+                <span class="button-spinner" aria-hidden="true"></span>
+                <span data-i18n="signIn">Sign in</span>
+            </button>
+            <p id="insecure-hint" class="hint" hidden>
+                <svg class="icon small"><use href="#i-lock"/></svg>
+                <span data-i18n="insecureHint">Use HTTPS to enable the microphone and clipboard sync.</span>
+            </p>
+        </form>
+        <p class="login-footer"><span data-i18n="footer">Vesktop in a container</span> <span id="version"></span></p>
+    </main>
+
+    <div id="session" class="session" hidden>
+        <div id="display" class="display" tabindex="-1"></div>
+
+        <button id="toolbar-handle" class="toolbar-handle" type="button" data-i18n-label="showToolbar"></button>
+
+        <nav id="toolbar" class="toolbar" data-i18n-label="toolbar">
+            <span id="status" class="status" data-state="connecting" role="status">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="status-text" data-i18n="statusConnecting">Connecting…</span>
+            </span>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <button id="btn-mic" class="tool" type="button" aria-pressed="false" hidden>
+                <svg class="icon"><use href="#i-mic"/></svg>
+                <span class="tool-badge" aria-hidden="true"></span>
+            </button>
+            <button id="btn-clipboard" class="tool" type="button" data-i18n-label="clipboard" aria-expanded="false" aria-controls="clipboard-panel">
+                <svg class="icon"><use href="#i-clipboard"/></svg>
+            </button>
+            <button id="btn-keyboard" class="tool touch-only" type="button" data-i18n-label="keyboard">
+                <svg class="icon"><use href="#i-keyboard"/></svg>
+            </button>
+            <button id="btn-fullscreen" class="tool" type="button" data-i18n-label="fullscreen">
+                <svg class="icon"><use href="#i-expand"/></svg>
+            </button>
+            <button id="btn-reconnect" class="tool" type="button" data-i18n-label="reconnect">
+                <svg class="icon"><use href="#i-refresh"/></svg>
+            </button>
+            <button id="btn-logout" class="tool danger" type="button" data-i18n-label="signOut">
+                <svg class="icon"><use href="#i-logout"/></svg>
+            </button>
+        </nav>
+
+        <section id="clipboard-panel" class="card panel" aria-labelledby="clipboard-title" hidden>
+            <header class="panel-header">
+                <h2 id="clipboard-title" data-i18n="clipboard">Clipboard</h2>
+                <button id="clipboard-close" class="tool" type="button" data-i18n-label="close">
+                    <svg class="icon"><use href="#i-close"/></svg>
+                </button>
+            </header>
+            <textarea id="clipboard-text" rows="7" spellcheck="false" data-i18n-placeholder="clipboardPlaceholder"></textarea>
+            <p class="hint" data-i18n="clipboardHint">Text copied in the remote session appears here. Text you enter here is sent to the remote clipboard.</p>
+            <div class="panel-actions">
+                <button id="clipboard-copy" class="button" type="button">
+                    <svg class="icon small"><use href="#i-copy"/></svg>
+                    <span data-i18n="clipboardCopy">Copy to this device</span>
+                </button>
+                <button id="clipboard-send" class="button primary" type="button">
+                    <svg class="icon small"><use href="#i-send"/></svg>
+                    <span data-i18n="clipboardSend">Send to remote</span>
+                </button>
+            </div>
+        </section>
+
+        <div id="overlay" class="overlay" hidden>
+            <div class="card overlay-card" role="alertdialog" aria-modal="true" aria-labelledby="overlay-title" aria-describedby="overlay-text">
+                <div id="overlay-spinner" class="spinner" aria-hidden="true"></div>
+                <h2 id="overlay-title"></h2>
+                <p id="overlay-text" class="muted"></p>
+                <div id="overlay-actions" class="overlay-actions">
+                    <button id="overlay-reconnect" class="button primary" type="button" data-i18n="reconnect">Reconnect</button>
+                    <button id="overlay-logout" class="button" type="button" data-i18n="signOut">Sign out</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

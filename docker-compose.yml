@@ -1,14 +1,25 @@
+# Discord Remote Client - Remote Desktop (RDP) variant
+#
+#   cp .env.example .env        # set RDP_PASSWORD
+#   docker compose up -d
+#
+# Connect any RDP client to <host>:3389 as user "discord".
+# Browser variant: docker-compose.web.yml (same container and volume names, so
+# you can switch between the variants and stay logged in to Discord).
+
 services:
   discord:
     image: ghcr.io/mega-bits/discord-remote-client:latest
     container_name: discord-remote-client
     restart: unless-stopped
+    # Electron/Chromium needs more shared memory than Docker's 64 MB default.
     shm_size: "512m"
+    # Time for Vesktop to save the Discord session when the container stops.
+    stop_grace_period: 30s
 
     environment:
       TZ: "${TZ:-Europe/Berlin}"
-      VENCORD_USER_DATA_DIR: "/home/discord/.config/vesktop"
-      RDP_PASSWORD: "${RDP_PASSWORD:-changeme}"
+      RDP_PASSWORD: "${RDP_PASSWORD:?Set RDP_PASSWORD in .env (see .env.example)}"
       RDP_MAX_BPP: "${RDP_MAX_BPP:-16}"
       VESKTOP_RESTART_DELAY: "${VESKTOP_RESTART_DELAY:-2}"
 
@@ -16,6 +27,8 @@ services:
       - discord_config:/home/discord/.config
 
     ports:
+      # Reachable from this host only. Use "3389:3389" to open it to your
+      # network - preferably behind a VPN rather than on the internet.
       - "127.0.0.1:3389:3389"
 
 volumes:

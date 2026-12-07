@@ -1,0 +1,37 @@
+name: Test
+
+# Lint, build and smoke-test both image variants for every pull request.
+# Nothing is pushed. Run it by hand ("Run workflow") to test any branch.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    # Self-hosted runners never run code from forks: pull requests from forks
+    # are skipped and have to be tested by a maintainer from a local branch.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted", "linux", "x64"]') }}
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: shellcheck, hadolint, actionlint, JavaScript, compose
+        run: tests/lint.sh
+
+  build:
+    name: Build & test
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/build.yml
