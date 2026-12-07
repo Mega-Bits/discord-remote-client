@@ -1,49 +1,54 @@
-name: Build Docker image
+name: Docker
+
+# Rolling images from main: every push to main and a weekly rebuild that picks
+# up Debian security updates. The images are tested before they are pushed.
+#
+#   ghcr.io/<owner>/<repo>:latest, :rdp, :sha-<commit>        rdp variant
+#   ghcr.io/<owner>/<repo>:web, :sha-<commit>-web             web variant
+#
+# Started by hand on another branch, the workflow builds and tests but does
+# not push.
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".github/dependabot.yml"
+      - ".env.example"
+  schedule:
+    # Mondays, 04:23 UTC
+    - cron: "23 4 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
-  packages: write
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  docker:
-    runs-on: ubuntu-latest
-
+  lint:
+    name: Lint
+    runs-on: ${{ fromJSON(vars.RUNNER_LABELS || '["self-hosted", "linux", "x64"]') }}
+    timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
+      - name: Check out
+        uses: actions/checkout@v5
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
 
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=raw,value=latest
-            type=sha,format=short
+      - name: shellcheck, hadolint, actionlint, JavaScript, compose
+        run: tests/lint.sh
 
-      - name: Build and push
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          platforms: linux/amd64
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+  publish:
+    name: Build, test & publish
+    needs: lint
+    uses: ./.github/workflows/build.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      push: ${{ github.ref == 'refs/heads/main' }}
