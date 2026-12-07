@@ -388,6 +388,7 @@
                 /* already closed */
             }
         }
+        releaseMicrophone();
     }
 
     function displaySize() {
@@ -951,6 +952,8 @@
     // -----------------------------------------------------------------------
 
     const micStreams = new Set();
+    // Audio streams offered to the current connection, see releaseMicrophone().
+    const micOffers = new Set();
     let micMuted = storageGet('drc.micMuted') === '1';
     let micSupported = false;
 
@@ -977,13 +980,22 @@
         // Guacamole's recorder asks for the microphone itself; keep a handle on
         // the stream so that muting can silence its tracks.
         const getUserMedia = devices.getUserMedia.bind(devices);
-        devices.getUserMedia = (constraints) => getUserMedia(constraints).then((stream) => {
-            if (constraints && constraints.audio) {
-                micStreams.add(stream);
-                applyMicState();
-            }
-            return stream;
-        });
+        devices.getUserMedia = (constraints) => {
+            const requestedBy = generation;
+            return getUserMedia(constraints).then((stream) => {
+                if (constraints && constraints.audio) {
+                    if (requestedBy !== generation) {
+                        // Granted (e.g. at the permission prompt) only after the
+                        // connection that asked for it was closed.
+                        stream.getTracks().forEach((track) => track.stop());
+                        throw new DOMException('The connection was closed', 'AbortError');
+                    }
+                    micStreams.add(stream);
+                    applyMicState();
+                }
+                return stream;
+            });
+        };
         updateMicButton();
         window.setInterval(updateMicButton, 2000);
     }
@@ -1033,11 +1045,34 @@
             stream.sendEnd();
             return;
         }
+        micOffers.add(stream);
+        recorder.onerror = () => micOffers.delete(stream);
         recorder.onclose = () => {
+            micOffers.delete(stream);
             if (client === guac && connected) {
                 requestAudioInput(guac);
             }
         };
+    }
+
+    /**
+     * Shuts down the recorders of a closed connection and stops its microphone
+     * tracks. Guacamole's recorder only releases the microphone when guacd
+     * closes its stream, which cannot happen once the tunnel is gone, so this
+     * delivers that acknowledgement itself.
+     */
+    function releaseMicrophone() {
+        const closed = new Guacamole.Status(Guacamole.Status.Code.RESOURCE_CLOSED, 'Connection closed');
+        const offers = Array.from(micOffers);
+        micOffers.clear();
+        offers.forEach((stream) => {
+            if (stream.onack) {
+                stream.onack(closed);
+            }
+        });
+        micStreams.forEach((stream) => stream.getTracks().forEach((track) => track.stop()));
+        micStreams.clear();
+        updateMicButton();
     }
 
     // -----------------------------------------------------------------------
